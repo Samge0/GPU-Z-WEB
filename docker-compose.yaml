@@ -1,0 +1,15 @@
+version: '3.8'
+services:
+  gpu-z-web:
+    container_name: gpu-z-web
+    build: .
+    ports:
+      - "18741:18741"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
