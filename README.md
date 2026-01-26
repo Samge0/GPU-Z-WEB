@@ -2,6 +2,9 @@
 
 A web-based GPU monitoring tool similar to GPU-Z, built with FastAPI and pynvml.
 
+<img width="1508" height="931" alt="image" src="https://github.com/user-attachments/assets/f8b67ea0-6e5a-411d-9a24-bd30c9169fb2" />
+
+
 ## Features
 
 - Real-time NVIDIA GPU monitoring
