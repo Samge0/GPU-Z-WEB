@@ -1,7 +1,7 @@
 fastapi==0.104.1
 uvicorn[standard]==0.24.0
 jinja2==3.1.6
-python-multipart==0.0.18
+python-multipart==0.0.22
 pydantic==2.5.0
 pydantic-settings==2.1.0
 nvidia-ml-py3==7.352.0
