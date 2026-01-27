@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPU {{ gpu_id }} - GPU-Z Web Monitor</title>
+    <link rel="stylesheet" href="/static/css/style.css?version=v1.0.0">
+    <link rel="icon" type="image/x-icon" href="/static/images/favicon.svg?version=v1.0.0">
+    <!-- ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+</head>
+<body>
+    <div class="container container-detail">
+        <!-- Header -->
+        <header class="header header-detail">
+            <div class="header-content">
+                <button id="backBtn" class="btn btn-secondary">
+                    <span>←</span>
+                    <span>返回</span>
+                </button>
+                <h1 class="title">
+                    <svg class="gpu-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M20 6h-2.18c.11-.31.18-.65.18-1 0-1.66-1.34-3-3-3-1.05 0-1.96.54-2.5 1.35l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-2 .9-2 2v12c0 1.1.89 2 2 2h16c1.11 0 2-.9 2-2V8c0-1.1-.89-2-2-2zm-5-2c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zM9 4c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm11 16H4V8h3v2h2V8h6v2h2V8h3v12z"/>
+                    </svg>
+                    GPU {{ gpu_id }} - 详细信息
+                </h1>
+            </div>
+        </header>
+
+        <!-- Controls -->
+        <div class="controls">
+            <div class="control-group">
+                <label>时间范围:</label>
+                <select id="timeRange">
+                    <option value="600">最近10分钟</option>
+                    <option value="1800">最近30分钟</option>
+                    <option value="3600" selected>最近1小时</option>
+                    <option value="86400">最近24小时</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>刷新间隔:</label>
+                <select id="refreshInterval">
+                    <option value="3000" selected>3秒</option>
+                    <option value="5000">5秒</option>
+                    <option value="10000">10秒</option>
+                    <option value="30000">30秒</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <button id="pauseBtn" class="btn btn-primary">
+                    <span id="pauseIcon">⏸</span>
+                    <span id="pauseText">暂停</span>
+                </button>
+                <button id="refreshBtn" class="btn btn-secondary">
+                    <span>🔄</span>
+                    <span>刷新</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- GPU Info Section -->
+        <section class="gpu-info-section">
+            <h2>显卡基础信息</h2>
+            <div class="info-grid" id="gpuInfoGrid">
+                <div class="info-item">
+                    <span class="info-label">GPU ID:</span>
+                    <span class="info-value" id="gpuId">{{ gpu_id }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">名称:</span>
+                    <span class="info-value" id="gpuName">加载中...</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">驱动版本:</span>
+                    <span class="info-value" id="gpuDriver">--</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">BIOS版本:</span>
+                    <span class="info-value" id="gpuBios">--</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">设备ID:</span>
+                    <span class="info-value" id="gpuDeviceId">--</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">显存:</span>
+                    <span class="info-value" id="gpuMemory">--</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">CUDA版本:</span>
+                    <span class="info-value" id="gpuCuda">--</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">CUDA能力:</span>
+                    <span class="info-value" id="gpuCapability">--</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Real-time Sensor Data -->
+        <section class="gpu-info-section">
+            <h2>实时数据</h2>
+            <div class="sensors-grid-detail">
+                <div class="sensor-card-detail" data-type="temperature">
+                    <div class="sensor-title">温度</div>
+                    <div class="sensor-value" id="temperature-value">--</div>
+                    <div class="sensor-unit">°C</div>
+                    <div class="progress-bar"><div class="progress-fill" id="temperature-progress" style="width: 0%"></div></div>
+                </div>
+                <div class="sensor-card-detail" data-type="fan">
+                    <div class="sensor-title">风扇</div>
+                    <div class="sensor-value" id="fan-value">--</div>
+                    <div class="sensor-unit">%</div>
+                    <div class="progress-bar"><div class="progress-fill" id="fan-progress" style="width: 0%"></div></div>
+                </div>
+                <div class="sensor-card-detail" data-type="power">
+                    <div class="sensor-title">功耗</div>
+                    <div class="sensor-value" id="power-value">--</div>
+                    <div class="sensor-unit">W</div>
+                    <div class="progress-bar"><div class="progress-fill" id="power-progress" style="width: 0%"></div></div>
+                </div>
+                <div class="sensor-card-detail" data-type="memory">
+                    <div class="sensor-title">显存</div>
+                    <div class="sensor-value" id="memory-value">--</div>
+                    <div class="sensor-unit">%</div>
+                    <div class="progress-bar"><div class="progress-fill" id="memory-progress" style="width: 0%"></div></div>
+                </div>
+                <div class="sensor-card-detail" data-type="utilization">
+                    <div class="sensor-title">GPU占用</div>
+                    <div class="sensor-value" id="utilization-value">--</div>
+                    <div class="sensor-unit">%</div>
+                    <div class="progress-bar"><div class="progress-fill" id="utilization-progress" style="width: 0%"></div></div>
+                </div>
+                <div class="sensor-card-detail" data-type="core">
+                    <div class="sensor-title">核心频率</div>
+                    <div class="sensor-value" id="core-value">--</div>
+                    <div class="sensor-unit">MHz</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Charts Section -->
+        <section class="charts-section">
+            <h2>历史数据</h2>
+            <div id="loadingIndicator" class="loading">加载历史数据...</div>
+            <div class="charts-grid">
+                <div id="temperature-chart" class="chart-container"></div>
+                <div id="fan-chart" class="chart-container"></div>
+                <div id="power-chart" class="chart-container"></div>
+                <div id="memory-chart" class="chart-container"></div>
+                <div id="utilization-chart" class="chart-container"></div>
+                <div id="clock-chart" class="chart-container"></div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>GPU-Z Web Monitor v1.0.0 | <a href="/">返回首页</a></p>
+        </footer>
+    </div>
+
+    <script src="/static/js/gpu_utils.js?version=v1.0.0"></script>
+    <script src="/static/js/gpu_detail.js?version=v1.0.0"></script>
+</body>
+</html>

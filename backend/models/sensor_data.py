@@ -4,8 +4,8 @@ from pydantic import BaseModel
 
 class GPUSensorData(BaseModel):
     gpu_id: int
-    temperature_c: int
-    temperature_max: int
+    temperature_c: float
+    temperature_max: float
     fan_speed_percent: int
     fan_speed_rpm: int
     power_usage_w: float

@@ -40,11 +40,32 @@ cd GPU-Z-WEB
 docker-compose up -d
 ```
 
+**Note**: The `-v ${PWD}/.cache:/app/.cache` volume mount persists the SQLite database that stores GPU status history data, preventing data loss when the container is restarted.
+
+**Rebuilding the container after code or version updates**:
+```bash
+# Option 1: Force rebuild and start (recommended)
+docker-compose up -d --build
+
+# Option 2: Stop and remove old container, then rebuild and start
+docker-compose down
+docker-compose up -d --build
+
+# Option 3: Rebuild image only (without starting)
+docker-compose build --no-cache
+docker-compose up -d
+```
+
 Or build and run with Docker:
 ```bash
 docker build -t gpu-z-web .
-docker run -d -p 18741:18741 --gpus all --name gpu-z-web gpu-z-web
+docker run -d -p 18741:18741 --gpus all -v ${PWD}/.cache:/app/.cache --name gpu-z-web gpu-z-web
 ```
+
+> **Tip**: If you don't want to build the image yourself, you can use the pre-built image `samge/gpu-z-web`:
+> ```bash
+> docker run -d -p 18741:18741 --gpus all -v ${PWD}/.cache:/app/.cache --name gpu-z-web samge/gpu-z-web
+> ```
 
 ## Usage
 

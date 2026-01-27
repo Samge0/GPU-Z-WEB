@@ -8,6 +8,16 @@ class GPUMonitor {
         this.lastUpdate = null;
         this.hasGPU = false;
         this.demoMode = false;
+        this.config = {
+            collection_interval_ms: 3000,
+            data_retention_days: 30,
+            enable_auto_cleanup: true,
+            enable_auto_record: true,
+            scheduler_running: true
+        };
+
+        // Checkbox element reference
+        this.enableAutoCleanupCheckbox = null;
 
         this.init();
     }
@@ -114,6 +124,7 @@ class GPUMonitor {
         const card = document.createElement('div');
         card.className = 'gpu-card';
         card.id = `gpu-${gpu.gpu_id}`;
+        card.style.cursor = 'pointer';
 
         card.innerHTML = `
             <div class="gpu-header">
@@ -150,6 +161,36 @@ class GPUMonitor {
             </div>
         `;
 
+        /* 
+            <div class="card-footer">
+                <button class="btn-detail" data-gpu-id="${gpu.gpu_id}">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="margin-right: 6px;">
+                        <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+                    </svg>
+                    查看详情
+                </button>
+            </div>
+         */
+
+        // Add click event to navigate to detail page
+        const navigateToDetail = () => {
+            window.location.href = `/gpu/${gpu.gpu_id}`;
+        };
+
+        // Make entire card clickable
+        card.addEventListener('click', () => {
+            navigateToDetail();
+        });
+
+        // Prevent event bubbling from the button (it already navigates)
+        const detailBtn = card.querySelector('.btn-detail');
+        if (detailBtn) {
+            detailBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                navigateToDetail();
+            });
+        }
+
         return card;
     }
 
@@ -184,65 +225,42 @@ class GPUMonitor {
         const card = document.getElementById(`gpu-${sensor.gpu_id}`);
         if (!card) return;
 
+        const tempContainer = card.querySelector('[data-type="temperature"]');
+        const fanContainer = card.querySelector('[data-type="fan"]');
+        const powerContainer = card.querySelector('[data-type="power"]');
+        const memContainer = card.querySelector('[data-type="memory"]');
+        const utilContainer = card.querySelector('[data-type="utilization"]');
+        const coreContainer = card.querySelector('[data-type="core"]');
+
         // Temperature
-        const tempValue = card.querySelector('[data-type="temperature"] #temperature-value');
-        const tempProgress = card.querySelector('[data-type="temperature"] #temperature-progress');
-        if (tempValue) {
-            tempValue.textContent = sensor.temperature_c;
-            tempValue.className = 'sensor-value ' + this.getTempClass(sensor.temperature_c, sensor.temperature_max);
-        }
-        if (tempProgress) {
-            const percent = (sensor.temperature_c / sensor.temperature_max) * 100;
-            tempProgress.style.width = `${percent}%`;
-            tempProgress.style.backgroundColor = this.getTempColor(sensor.temperature_c, sensor.temperature_max);
+        if (tempContainer) {
+            GPUUtils.updateTemperature(tempContainer, sensor.temperature_c, sensor.temperature_max);
         }
 
         // Fan
-        const fanValue = card.querySelector('[data-type="fan"] #fan-value');
-        const fanProgress = card.querySelector('[data-type="fan"] #fan-progress');
-        if (fanValue) fanValue.textContent = sensor.fan_speed_percent;
-        if (fanProgress) fanProgress.style.width = `${sensor.fan_speed_percent}%`;
+        if (fanContainer) {
+            GPUUtils.updateFan(fanContainer, sensor.fan_speed_percent);
+        }
 
         // Power
-        const powerValue = card.querySelector('[data-type="power"] #power-value');
-        const powerProgress = card.querySelector('[data-type="power"] #power-progress');
-        if (powerValue) {
-            powerValue.textContent = sensor.power_usage_w.toFixed(1);
-        }
-        if (powerProgress && sensor.power_limit_w > 0) {
-            const percent = (sensor.power_usage_w / sensor.power_limit_w) * 100;
-            powerProgress.style.width = `${percent}%`;
+        if (powerContainer) {
+            GPUUtils.updatePower(powerContainer, sensor.power_usage_w, sensor.power_limit_w);
         }
 
         // Memory
-        const memValue = card.querySelector('[data-type="memory"] #memory-value');
-        const memProgress = card.querySelector('[data-type="memory"] #memory-progress');
-        if (memValue) memValue.textContent = `${sensor.memory_used_mb}/${this.gpuInfo[sensor.gpu_id].total_memory_mb}`;
-        if (memProgress) memProgress.style.width = `${sensor.memory_percent}%`;
+        if (memContainer) {
+            GPUUtils.updateMemory(memContainer, sensor.memory_used_mb, this.gpuInfo[sensor.gpu_id].total_memory_mb, sensor.memory_percent);
+        }
 
         // Utilization
-        const utilValue = card.querySelector('[data-type="utilization"] #utilization-value');
-        const utilProgress = card.querySelector('[data-type="utilization"] #utilization-progress');
-        if (utilValue) utilValue.textContent = sensor.gpu_utilization;
-        if (utilProgress) utilProgress.style.width = `${sensor.gpu_utilization}%`;
+        if (utilContainer) {
+            GPUUtils.updateUtilization(utilContainer, sensor.gpu_utilization);
+        }
 
         // Core Clock
-        const coreValue = card.querySelector('[data-type="core"] #core-value');
-        if (coreValue) coreValue.textContent = sensor.clock_core_mhz;
-    }
-
-    getTempClass(temp, max) {
-        const percent = (temp / max) * 100;
-        if (percent >= 90) return 'temp-critical';
-        if (percent >= 75) return 'temp-warning';
-        return 'temp-normal';
-    }
-
-    getTempColor(temp, max) {
-        const percent = (temp / max) * 100;
-        if (percent >= 90) return 'var(--temp-critical)';
-        if (percent >= 75) return 'var(--temp-warning)';
-        return 'var(--temp-normal)';
+        if (coreContainer) {
+            GPUUtils.updateCoreClock(coreContainer, sensor.clock_core_mhz);
+        }
     }
 
     updateLastUpdateTime() {
@@ -301,6 +319,33 @@ class GPUMonitor {
             this.toggleDemoMode();
         });
 
+        // Settings button
+        document.getElementById('settingsBtn').addEventListener('click', () => {
+            this.openSettingsModal();
+        });
+
+        // Close modal button
+        document.getElementById('closeModalBtn').addEventListener('click', () => {
+            this.closeSettingsModal();
+        });
+
+        // Close modal on outside click
+        document.getElementById('settingsModal').addEventListener('click', (e) => {
+            if (e.target.id === 'settingsModal') {
+                this.closeSettingsModal();
+            }
+        });
+
+        // Save settings button
+        document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+            this.saveSettings();
+        });
+
+        // Reset settings button
+        document.getElementById('resetSettingsBtn').addEventListener('click', () => {
+            this.resetSettings();
+        });
+
         // Page visibility change
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) {
@@ -309,6 +354,202 @@ class GPUMonitor {
                 this.start();
             }
         });
+    }
+
+    async openSettingsModal() {
+        const modal = document.getElementById('settingsModal');
+        modal.classList.add('active');
+
+        // Load current config
+        await this.loadConfig();
+
+        // Populate form fields - handle both boolean and string for backward compatibility
+        document.getElementById('collectionInterval').value = this.config.collection_interval_ms;
+        document.getElementById('dataRetentionDays').value = this.config.data_retention_days;
+        const enableCleanup = this.config.enable_auto_cleanup;
+        document.getElementById('enableAutoCleanup').checked = enableCleanup === true || enableCleanup === 'true';
+        const enableRecord = this.config.enable_auto_record;
+        document.getElementById('enableAutoRecord').checked = enableRecord === true || enableRecord === 'true';
+
+        // Update scheduler status
+        this.updateSchedulerStatus();
+    }
+
+    closeSettingsModal() {
+        const modal = document.getElementById('settingsModal');
+        modal.classList.remove('active');
+    }
+
+    async loadConfig() {
+        try {
+            const response = await fetch('/api/v1/history/config');
+            if (response.ok) {
+                const data = await response.json();
+                this.config = data;
+            }
+        } catch (error) {
+            console.error('Failed to load config:', error);
+        }
+    }
+
+    updateSchedulerStatus() {
+        const statusEl = document.getElementById('schedulerStatus');
+        const statusText = statusEl.querySelector('.status-text');
+        const isRunning = this.config.scheduler_running;
+
+        statusEl.classList.remove('running', 'stopped');
+        statusEl.classList.add(isRunning ? 'running' : 'stopped');
+        statusText.textContent = isRunning ? 'Running' : 'Stopped';
+    }
+
+    async saveSettings() {
+        const saveBtn = document.getElementById('saveSettingsBtn');
+        const originalText = saveBtn.textContent;
+        saveBtn.textContent = 'Saving...';
+        saveBtn.disabled = true;
+
+        try {
+            const collectionInterval = parseInt(document.getElementById('collectionInterval').value);
+            const dataRetentionDays = parseInt(document.getElementById('dataRetentionDays').value);
+            const enableAutoCleanup = document.getElementById('enableAutoCleanup').checked;
+
+            // Validate inputs
+            if (collectionInterval < 1000 || collectionInterval > 60000) {
+                throw new Error('Collection interval must be between 1000 and 60000 ms');
+            }
+            if (dataRetentionDays < 1 || dataRetentionDays > 365) {
+                throw new Error('Data retention days must be between 1 and 365');
+            }
+
+            // Update each config item
+            const updates = [
+                { key: 'collection_interval_ms', value: String(collectionInterval) },
+                { key: 'data_retention_days', value: String(dataRetentionDays) },
+                { key: 'enable_auto_cleanup', value: String(enableAutoCleanup) },
+                { key: 'enable_auto_record', value: String(document.getElementById('enableAutoRecord').checked) }
+            ];
+
+            for (const update of updates) {
+                const response = await fetch('/api/v1/history/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(update)
+                });
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Failed to update config');
+                }
+            }
+
+            // Reload config
+            await this.loadConfig();
+
+            // Update frontend polling interval if changed
+            if (this.pollingInterval !== collectionInterval) {
+                this.pollingInterval = collectionInterval;
+                document.getElementById('refreshInterval').value = String(collectionInterval);
+                if (this.isPolling) {
+                    this.stop();
+                    this.start();
+                }
+            }
+
+            this.showSaveMessage('Settings saved successfully!', 'success');
+            setTimeout(() => this.closeSettingsModal(), 1000);
+
+        } catch (error) {
+            console.error('Failed to save settings:', error);
+            this.showSaveMessage(error.message, 'error');
+        } finally {
+            saveBtn.textContent = originalText;
+            saveBtn.disabled = false;
+        }
+    }
+
+    async resetSettings() {
+        const resetBtn = document.getElementById('resetSettingsBtn');
+        const originalText = resetBtn.textContent;
+        resetBtn.textContent = 'Resetting...';
+        resetBtn.disabled = true;
+
+        try {
+            const defaults = [
+                { key: 'collection_interval_ms', value: '3000' },
+                { key: 'data_retention_days', value: '30' },
+                { key: 'enable_auto_cleanup', value: 'true' },
+                { key: 'enable_auto_record', value: 'true' }
+            ];
+
+            for (const update of defaults) {
+                const response = await fetch('/api/v1/history/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(update)
+                });
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Failed to reset config');
+                }
+            }
+
+            // Reload config and update form
+            await this.loadConfig();
+            document.getElementById('collectionInterval').value = this.config.collection_interval_ms;
+            document.getElementById('dataRetentionDays').value = this.config.data_retention_days;
+            const enableCleanup = this.config.enable_auto_cleanup;
+            document.getElementById('enableAutoCleanup').checked = enableCleanup === true || enableCleanup === 'true';
+            const enableRecord = this.config.enable_auto_record;
+            document.getElementById('enableAutoRecord').checked = enableRecord === true || enableRecord === 'true';
+
+            // Update frontend polling interval
+            this.pollingInterval = 3000;
+            document.getElementById('refreshInterval').value = '3000';
+            if (this.isPolling) {
+                this.stop();
+                this.start();
+            }
+
+            this.showSaveMessage('Settings reset to defaults!', 'success');
+
+        } catch (error) {
+            console.error('Failed to reset settings:', error);
+            this.showSaveMessage(error.message, 'error');
+        } finally {
+            resetBtn.textContent = originalText;
+            resetBtn.disabled = false;
+        }
+    }
+
+    showSaveMessage(message, type) {
+        // Remove existing message if any
+        const existing = document.querySelector('.save-message');
+        if (existing) existing.remove();
+
+        const msg = document.createElement('div');
+        msg.className = 'save-message';
+        msg.textContent = message;
+        msg.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            background: ${type === 'success' ? 'rgba(0, 255, 136, 0.9)' : 'rgba(255, 68, 68, 0.9)'};
+            color: ${type === 'success' ? '#000' : '#fff'};
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            z-index: 10001;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            animation: slideIn 0.3s ease-out;
+        `;
+
+        document.body.appendChild(msg);
+
+        setTimeout(() => {
+            msg.style.animation = 'slideOut 0.3s ease-out forwards';
+            setTimeout(() => msg.remove(), 300);
+        }, 3000);
     }
 
     updatePauseButton(isPolling) {

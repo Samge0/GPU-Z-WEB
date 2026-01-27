@@ -18,5 +18,13 @@ class Settings(BaseSettings):
     ENABLE_CACHE: bool = True
     CACHE_TTL: float = 1.0
 
+    # Database settings
+    DATABASE_PATH: str = ".cache/gpu_monitor.db"
+    DATA_RETENTION_DAYS: int = 30  # Days to retain historical data
+
+    # Scheduler settings
+    ENABLE_SCHEDULER: bool = True
+    SCHEDULER_COLLECTION_INTERVAL: int = 3000  # milliseconds
+
 
 settings = Settings()

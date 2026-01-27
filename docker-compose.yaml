@@ -1,10 +1,11 @@
-version: '3.8'
 services:
   gpu-z-web:
     container_name: gpu-z-web
     build: .
     ports:
       - "18741:18741"
+    volumes:
+      - ./.cache:/app/.cache
     deploy:
       resources:
         reservations:

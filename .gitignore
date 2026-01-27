@@ -139,3 +139,4 @@ DS_Store/
 # custom
 .cache/
 .vscode/
+.claude/
