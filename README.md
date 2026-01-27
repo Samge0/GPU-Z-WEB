@@ -59,12 +59,13 @@ docker-compose up -d
 Or build and run with Docker:
 ```bash
 docker build -t gpu-z-web .
-docker run -d -p 18741:18741 --gpus all -v ${PWD}/.cache:/app/.cache --name gpu-z-web gpu-z-web
+
+docker run -d -p 18741:18741 --gpus all -v ${PWD}/.cache:/app/.cache --name gpu-z-web -e TZ=Etc/UTC gpu-z-web
 ```
 
 > **Tip**: If you don't want to build the image yourself, you can use the pre-built image `samge/gpu-z-web`:
 > ```bash
-> docker run -d -p 18741:18741 --gpus all -v ${PWD}/.cache:/app/.cache --name gpu-z-web samge/gpu-z-web
+> docker run -d -p 18741:18741 --gpus all -v ${PWD}/.cache:/app/.cache --name gpu-z-web -e TZ=Etc/UTC samge/gpu-z-web
 > ```
 
 ## Usage
