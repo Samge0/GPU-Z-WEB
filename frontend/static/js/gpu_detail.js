@@ -13,12 +13,12 @@ class GPUDetailPage {
 
         // Chart configurations
         this.chartConfigs = [
-            { id: 'temperature-chart', title: '温度 (°C)', metric: 'temperature_c', unit: '°C', color: '#ff6b6b', min: 0, max: 100 },
-            { id: 'fan-chart', title: '风扇转速 (%)', metric: 'fan_speed_percent', unit: '%', color: '#4ecdc4', min: 0, max: 100 },
-            { id: 'power-chart', title: '功耗 (W)', metric: 'power_usage_w', unit: 'W', color: '#ffe66d', min: 0, max: 500 },
-            { id: 'memory-chart', title: '显存占用 (%)', metric: 'memory_percent', unit: '%', color: '#95e1d3', min: 0, max: 100 },
-            { id: 'utilization-chart', title: 'GPU占用 (%)', metric: 'gpu_utilization', unit: '%', color: '#a8e6cf', min: 0, max: 100 },
-            { id: 'clock-chart', title: '核心频率 (MHz)', metric: 'clock_core_mhz', unit: 'MHz', color: '#dda0dd', min: 0, max: 3000 }
+            { id: 'temperature-chart', title: 'Temperature (°C)', metric: 'temperature_c', unit: '°C', color: '#ff6b6b', min: 0, max: 100 },
+            { id: 'fan-chart', title: 'Fan Speed (%)', metric: 'fan_speed_percent', unit: '%', color: '#4ecdc4', min: 0, max: 100 },
+            { id: 'power-chart', title: 'Power (W)', metric: 'power_usage_w', unit: 'W', color: '#ffe66d', min: 0, max: 500 },
+            { id: 'memory-chart', title: 'Memory Usage (%)', metric: 'memory_percent', unit: '%', color: '#95e1d3', min: 0, max: 100 },
+            { id: 'utilization-chart', title: 'GPU Utilization (%)', metric: 'gpu_utilization', unit: '%', color: '#a8e6cf', min: 0, max: 100 },
+            { id: 'clock-chart', title: 'Core Clock (MHz)', metric: 'clock_core_mhz', unit: 'MHz', color: '#dda0dd', min: 0, max: 3000 }
         ];
 
         this.init();
@@ -58,7 +58,7 @@ class GPUDetailPage {
         if (controls) {
             const statusDiv = document.createElement('div');
             statusDiv.className = 'control-group';
-            statusDiv.innerHTML = '<div id="connectionStatus" class="connection-status connected"><span class="status-dot"></span>已连接</div>';
+            statusDiv.innerHTML = '<div id="connectionStatus" class="connection-status connected"><span class="status-dot"></span>Connected</div>';
             controls.insertBefore(statusDiv, controls.firstChild);
         }
     }
@@ -125,13 +125,13 @@ class GPUDetailPage {
             // Check if it's a network error (server not reachable)
             if (error.name === 'AbortError') {
                 console.error('Request timeout - server may not be responding');
-                this.handleConnectionError('请求超时 - 服务器可能未响应');
+                this.handleConnectionError('Request timeout - server may not be responding');
             } else if (error.message.includes('Failed to fetch')) {
-                this.handleConnectionError('无法连接到服务器 - 请检查后端是否运行');
+                this.handleConnectionError('Cannot connect to server - please check if backend is running');
             } else {
                 // Only show error message after multiple consecutive errors
                 if (this.consecutiveErrors >= 3) {
-                    this.showTemporaryError(`获取传感器数据失败: ${error.message}`);
+                    this.showTemporaryError(`Failed to fetch sensor data: ${error.message}`);
                 }
             }
         }
@@ -150,10 +150,10 @@ class GPUDetailPage {
         if (statusEl) {
             if (this.isServerConnected) {
                 statusEl.className = 'connection-status connected';
-                statusEl.innerHTML = '<span class="status-dot"></span>已连接';
+                statusEl.innerHTML = '<span class="status-dot"></span>Connected';
             } else {
                 statusEl.className = 'connection-status disconnected';
-                statusEl.innerHTML = '<span class="status-dot"></span>未连接';
+                statusEl.innerHTML = '<span class="status-dot"></span>Disconnected';
             }
         }
     }
@@ -226,10 +226,10 @@ class GPUDetailPage {
             indicator.className = 'record-status-indicator';
             if (this.enableAutoRecord) {
                 indicator.className += ' recording-on';
-                indicator.textContent = '● 记录中';
+                indicator.textContent = '● Recording';
             } else {
                 indicator.className += ' recording-off';
-                indicator.textContent = '○ 已暂停';
+                indicator.textContent = '○ Paused';
             }
             chartsSection.appendChild(indicator);
         }
@@ -451,10 +451,10 @@ class GPUDetailPage {
         if (icon && text) {
             if (isPolling) {
                 icon.textContent = '⏸';
-                text.textContent = '暂停';
+                text.textContent = 'Pause';
             } else {
                 icon.textContent = '▶️';
-                text.textContent = '恢复';
+                text.textContent = 'Resume';
             }
         }
     }
