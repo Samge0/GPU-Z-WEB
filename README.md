@@ -129,3 +129,12 @@ GPU-Z-WEB/
 ## License
 
 MIT License
+
+
+## Screenshot
+
+<img width="1498" height="1032" alt="image" src="https://github.com/user-attachments/assets/cacda52b-5fe4-47fb-bd63-619e421dc53e" />
+
+<img width="1514" height="1037" alt="image" src="https://github.com/user-attachments/assets/dd89bd9b-90d6-464a-85fb-e9334552ba70" />
+
+
